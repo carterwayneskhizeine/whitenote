@@ -413,6 +413,8 @@ pnpm prisma generate
 ```bash
 # 数据库（SQLite）
 DATABASE_URL="file:./data/whitenote.db"
+# 注：Prisma Studio 7.10+ 要求 file:// 协议，使用绝对路径三斜杠写法：
+# DATABASE_URL="file:///absolute/path/to/project/data/whitenote.db"
 
 # NextAuth
 NEXTAUTH_URL="http://localhost:3077"
