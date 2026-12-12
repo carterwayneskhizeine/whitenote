@@ -23,7 +23,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-screen justify-center w-full bg-background text-foreground">
         <div className="flex w-full max-w-[1350px] justify-center relative gap-0 md:pl-10">
           <main className="flex-1 min-h-screen flex flex-col w-full md:max-w-[600px] shrink-0">
-            <MobileNav disableAutoHide={pathname === "/aichat"} />
+            <MobileNav />
             {children}
           </main>
         </div>
@@ -34,7 +34,6 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
   const isAuthPage = pathname?.startsWith("/login") || pathname?.startsWith("/register")
   const isSettingsPage = pathname?.startsWith("/settings")
   const isTagsPage = pathname === "/tags"
-  const isAIChatPage = pathname === "/aichat"
   const isHomePage = pathname === "/"
 
   if (isAuthPage) {
@@ -57,7 +56,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
           isTagsPage ? 'max-w-full' :
             'md:max-w-[600px]'
           } shrink-0`}>
-          <MobileNav disableAutoHide={isAIChatPage} />
+          <MobileNav />
           {/* Desktop Workspace Breadcrumb - Only show on home page, sticky at top */}
           {isHomePage && (
             <div className="hidden md:block sticky top-0 z-10 bg-background border-b border-border">

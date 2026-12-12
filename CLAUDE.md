@@ -164,9 +164,6 @@ Note: Cron tasks (like daily briefings) have been removed. FileWatcher is disabl
 src/
 ├── app/                    # Next.js App Router
 │   ├── api/               # API routes (auth, messages, media)
-│   │   ├── openclaw/      # OpenClaw API 代理（chat/stream, chat/history, sessions）
-│   │   └── hermes/        # Hermes API 代理（chat/stream, chat/history, sessions, health）
-│   ├── aichat/            # AI Chat 页面（OpenClaw / Hermes 双后端）
 │   ├── page.tsx           # 首页 (Home page)
 │   ├── status/[id]/       # 帖子详情页面 (Message detail page)
 │   │   ├── page.tsx       # 帖子详情页
@@ -197,23 +194,10 @@ src/
 │   │   ├── RightSidebar.tsx # 右侧边栏 (Desktop right sidebar with search)
 │   │   └── MobileNav.tsx   # 移动端导航 (Mobile navigation)
 │   ├── MessagesList.tsx   # 消息列表组件 (Message display with real-time updates)
-│   └── OpenClawChat/      # AI Chat components
-│       ├── ChatWindow.tsx      # 对话主窗口组件（支持 OpenClaw/Hermes 双后端）
-│       ├── AIMessageViewer.tsx # AI 消息渲染组件（支持 thinking、tool call 等内容块）
-│       ├── SessionSelector.tsx # OpenClaw 会话选择器组件
-│       ├── HermesSessionSelector.tsx # Hermes 会话选择器组件
-│       ├── api.ts              # OpenClaw API 客户端（流式、历史消息）
-│       ├── hermes-api.ts       # Hermes API 客户端（流式、会话列表）
-│       └── types.ts            # 前端类型定义
 ├── lib/
 │   ├── socket/           # Socket.IO server configuration
 │   ├── queue/            # Simple in-process queue setup
 │   ├── ai/               # RAGFlow and AI service integrations
-│   └── openclaw/         # OpenClaw Gateway 核心库
-│       ├── gateway.ts        # WebSocket 客户端实现
-│       ├── types.ts          # 协议类型定义（帧、消息结构）
-│       ├── deviceIdentity.ts # 设备身份生成与签名
-│       └── deviceAuthStore.ts # 设备认证 Token 存储
 ├── store/                # Zustand state management
 ├── hooks/                # Custom React hooks
 │   ├── useShare.ts       # 分享功能 Hook (Share functionality hook)
@@ -226,112 +210,6 @@ scripts/
 ├── worker.ts             # Background worker process
 HttpAPIRAGFlow/           # RAGFlow API automation scripts and documentation
 ```
-
-## AI Chat 集成
-
-AI Chat 页面（`/aichat`）支持两个后端，用户可在页面上方切换：
-
-### 后端一：OpenClaw Gateway
-
-WebSocket 协议与 OpenClaw Gateway 通信，支持设备认证、多会话、流式响应。
-
-**配置**（`.env`）：
-```env
-OPENCLAW_GATEWAY_URL=ws://localhost:18789
-OPENCLAW_TOKEN=your-openclaw-token
-```
-
-**前提**：需要运行 OpenClaw Gateway（端口 18789）。
-
-**关键文件**：
-- `src/lib/openclaw/gateway.ts` — WebSocket 客户端（EventEmitter、v3 签名、backend 模式）
-- `src/lib/openclaw/deviceIdentity.ts` — ECDSA 设备身份与 v3 签名载荷
-- `src/lib/openclaw/types.ts` — 协议类型（RequestFrame、ResponseFrame、EventFrame）
-- `src/components/OpenClawChat/api.ts` — 前端 API 客户端
-- `src/components/OpenClawChat/SessionSelector.tsx` — 会话选择器
-
-**API 端点**：
-
-| 端点 | 方法 | 说明 |
-|------|------|------|
-| `/api/openclaw/chat/stream` | POST | 流式聊天，返回 SSE 流 |
-| `/api/openclaw/chat/history` | GET | 获取历史消息 |
-| `/api/openclaw/sessions` | GET/POST | 列出/创建会话 |
-| `/api/openclaw/sessions/[key]` | PATCH/DELETE | 更新/删除会话 |
-
-**数据流**：
-1. `ChatWindow` 调用 `/api/openclaw/chat/stream`
-2. API 内部通过 `createGlobalGateway(token)` 建立 WebSocket 连接
-3. Gateway 完成 v3 设备认证后发送 `chat.send`
-4. AI 响应通过 `chat` 事件流推送，API 转换为 SSE 格式
-
-**内容块类型**：text（文本）、thinking（推理过程）、tool_call（工具调用）、tool_result（工具结果）
-
-### 后端二：Hermes Agent
-
-通过 Hermes API Server（OpenAI 兼容协议）通信，支持 tool calling、会话持久化、流式响应。
-
-**配置**：
-
-1. 在 Hermes 侧（`~/.hermes/.env`）启用 API Server：
-```env
-API_SERVER_ENABLED=true
-API_SERVER_KEY=your-secret-key
-```
-
-2. 在 WhiteNote 侧（`.env`）添加：
-```env
-HERMES_API_URL=http://localhost:8642
-HERMES_DASHBOARD_URL=http://localhost:9119
-HERMES_API_KEY=your-secret-key
-```
-
-**前提**：需要运行 Hermes Gateway（`hermes gateway run`），API Server 会自动在端口 8642 启动，Dashboard 在端口 9119。
-
-**架构**：
-
-```
-WhiteNote Frontend
-  → /api/hermes/*（Next.js API 路由代理）
-    → Hermes API Server (localhost:8642)
-      → POST /v1/chat/completions（SSE 流式）
-    → Hermes Dashboard (localhost:9119)
-      → GET /api/sessions（会话列表）
-      → GET /api/sessions/{id}/messages（历史消息）
-```
-
-**关键文件**：
-
-| 文件路径 | 说明 |
-|----------|------|
-| `src/app/api/hermes/chat/stream/route.ts` | SSE 代理：将 OpenAI chat/completions 格式转为内部格式 |
-| `src/app/api/hermes/chat/history/route.ts` | 历史消息代理（自动提取 Dashboard session token） |
-| `src/app/api/hermes/sessions/route.ts` | 会话列表代理（自动提取 Dashboard session token） |
-| `src/app/api/hermes/health/route.ts` | 健康检查 |
-| `src/components/OpenClawChat/hermes-api.ts` | 前端 Hermes API 客户端 |
-| `src/components/OpenClawChat/HermesSessionSelector.tsx` | Hermes 会话选择器 |
-
-**Dashboard 认证**：Hermes Dashboard 的 session token 是每次启动随机生成的，注入到 SPA 的 HTML 中。WhiteNote 代理路由会自动从 Dashboard 首页提取 token，缓存 5 分钟，401 时自动刷新。
-
-**API Server 认证**：如果 Hermes 配置了 `API_SERVER_KEY`，WhiteNote 需要在 `.env` 设置相同的 `HERMES_API_KEY`。本地开发（127.0.0.1）可以不设 key，但 session continuity 功能要求必须设置。
-
-### 共享组件
-
-两个后端共用以下组件：
-
-| 文件路径 | 说明 |
-|----------|------|
-| `src/components/OpenClawChat/ChatWindow.tsx` | 对话主窗口，通过 `backend` prop 切换 OpenClaw/Hermes |
-| `src/components/OpenClawChat/AIMessageViewer.tsx` | AI 消息渲染（支持 thinking、tool call 展示） |
-| `src/components/OpenClawChat/types.ts` | 前端类型定义 |
-| `src/app/aichat/page.tsx` | 页面入口，包含后端切换按钮和会话选择器 |
-
-### 使用
-
-- 访问 `http://localhost:3077/aichat` 进入 AI 对话页面
-- 页面上方有 **OpenClaw** / **Hermes** 切换按钮
-- 选择后端后可切换会话（OpenClaw 用 SessionSelector，Hermes 用 HermesSessionSelector）
-- 支持流式响应，消息自动保存到 localStorage
 
 ## Database Schema Patterns
 

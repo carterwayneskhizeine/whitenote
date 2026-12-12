@@ -119,8 +119,7 @@ function classify(node) {
   const p = filePath(node);
 
   // AI integration first (most specific)
-  if (matches(node, ['src/lib/ai/', 'src/lib/openclaw/', 'src/app/api/openclaw/', 'src/app/api/hermes/',
-                      'src/components/OpenClawChat/', 'src/app/aichat/'])) return 'ai-integration';
+  if (matches(node, ['src/lib/ai/'])) return 'ai-integration';
   // Real-time infra
   if (matches(node, ['src/lib/socket/'])) return 'realtime-infra';
   // Queue (data access via queue)
@@ -135,13 +134,13 @@ function classify(node) {
   if (matches(node, ['src/components/layout/', 'src/components/ui/'])) return 'presentation';
   // Pages (presentation)
   if (matches(node, ['src/app/settings/', 'src/app/page.tsx', 'src/app/[workspace]/', 'src/app/status/',
-                      'src/app/retweet/', 'src/app/share/', 'src/app/aichat/'])) return 'presentation';
+                      'src/app/retweet/', 'src/app/share/'])) return 'presentation';
   // Data access via API routes (check BEFORE generic api-routing)
   if (matches(node, ['src/app/api/comments/', 'src/app/api/messages/', 'src/app/api/media/',
                       'src/app/api/auth/', 'src/app/api/workspaces/'])) return 'data-access';
   // Generic API routes (check AFTER specific data-access routes)
   if (matches(node, ['src/app/api/'])) return 'api-routing';
-  // Foundation: lib (not ai, not openclaw, not socket, not queue)
+  // Foundation: lib (not ai, not socket, not queue)
   if (matches(node, ['src/lib/'])) return 'foundation';
   if (matches(node, ['src/types/'])) return 'foundation';
   return null;
@@ -159,7 +158,7 @@ const layerDefs = {
   'presentation':    { name: '展示层 (Presentation Layer)',                desc: 'Next.js App Router 页面组件、布局组件、UI 原子组件（shadcn/ui）。负责渲染用户界面、处理交互事件、响应式布局。' },
   'business-logic':  { name: '业务逻辑层 (Business Logic Layer)',           desc: 'React 业务组件（MessageCard、CommentsList、InputMachine 等）、Zustand Store、Custom Hooks。封装可复用的 UI 逻辑与状态管理。' },
   'api-routing':     { name: 'API 路由层 (API Routing Layer)',              desc: 'Next.js API Routes，处理 HTTP 请求/响应，调用数据层和 AI 层。负责认证、中间件、请求验证与路由分发。' },
-  'ai-integration':  { name: 'AI 集成层 (AI Integration Layer)',            desc: 'AI 服务集成库、OpenClaw/Hermes 客户端、RAGFlow 向量检索。封装对外部 AI 服务的调用，包括检测层、RAG 层、命令层、自动化层。' },
+  'ai-integration':  { name: 'AI 集成层 (AI Integration Layer)',            desc: 'AI 服务集成库、RAGFlow 向量检索。封装对外部 AI 服务的调用，包括检测层、RAG 层、命令层、自动化层。' },
   'realtime-infra':  { name: '实时基础设施层 (Real-time Infrastructure)',  desc: 'Socket.IO 服务端配置、消息广播、事件处理。提供实时消息推送与协作功能。' },
   'data-access':     { name: '数据访问层 (Data Access Layer)',             desc: 'Prisma ORM 模型操作、Queue 任务队列处理。封装数据库 CRUD 操作与异步任务调度。' },
   'foundation':      { name: '基础设施层 (Foundation Layer)',             desc: '工具库、常量定义、TypeScript 类型声明。提供跨层共享的工具函数，包括 D3.js 可视化配置等。' },

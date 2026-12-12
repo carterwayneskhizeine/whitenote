@@ -42,9 +42,6 @@ const XHome = ({ isActive, ...props }: any) => {
 const XExplore = ({ isActive, ...props }: any) => (
   <Hash {...props} size={28} strokeWidth={isActive ? 3 : 2} fill={isActive ? "currentColor" : "none"} />
 )
-const XNotifications = ({ isActive, ...props }: any) => (
-  <MessageSquare {...props} size={28} strokeWidth={isActive ? 3 : 2} fill={isActive ? "currentColor" : "none"} />
-)
 const XBookmarks = ({ isActive, ...props }: any) => (
   <Bookmark {...props} size={28} strokeWidth={isActive ? 3 : 2} fill={isActive ? "currentColor" : "none"} />
 )
@@ -55,7 +52,6 @@ const XMore = ({ isActive, ...props }: any) => (
 const navItems = [
   { icon: XHome, label: "首页", href: "/" },
   { icon: XExplore, label: "Tags", href: "/tags" },
-  { icon: XNotifications, label: "AI Chat", href: "/aichat" },
   { icon: XBookmarks, label: "收藏", href: "/favorites" },
   { icon: XMore, label: "更多", href: "/settings" },
 ]
@@ -140,7 +136,7 @@ export function LeftSidebar({ isMobile, collapsed }: LeftSidebarProps) {
         {/* Navigation */}
         <nav className="flex flex-col gap-1">
           {navItems
-            .filter(item => !isMobile || ["/", "/tags", "/aichat"].includes(item.href))
+            .filter(item => !isMobile || ["/", "/tags"].includes(item.href))
             .map((item) => {
             const isActive = pathname === item.href
             return (
