@@ -23,37 +23,47 @@ pnpm build
 pnpm dev
 ```
 
-### 端口约定
+### Port Convention
 
-本项目固定使用 **3077** 端口。端口在三处定义，缺一不可：
+This project is fixed to port **3077**. The port is defined in three places, and all three must stay in sync:
 
-| 位置 | 内容 | 作用 |
+| Location | Content | Purpose |
 |------|------|------|
-| `package.json` → `scripts.dev` | `next dev --webpack -p 3077` | `pnpm dev` 的默认端口 |
-| `.env` → `PORT` | `PORT=3077` | `pnpm start` (server.ts) 读取的端口 |
-| `server.ts` | `process.env.PORT \|\| "3077"` | `.env` 缺失时的兜底值 |
+| `package.json` → `scripts.dev` | `next dev --webpack -p 3077` | Default port for `pnpm dev` |
+| `.env` → `PORT` | `PORT=3077` | Port read by `pnpm start` (server.ts) |
+| `server.ts` | `process.env.PORT \|\| "3077"` | Fallback when `.env` is missing |
 
-`example.env` 是 `.env` 的模板副本，两者端口保持一致。修改端口时三处一起改。
+`example.env` is a template copy of `.env`; keep their ports identical. When changing the port, change all three places together.
 
-### 在 tmux 中常驻运行（VPS 部署）
+### Running Persistently in tmux (VPS Deployment)
+
+The live service runs in **production mode** via `pnpm start`
+(`cross-env NODE_ENV=production tsx server.ts`). Do not keep `pnpm dev` as the
+persistent service — dev mode compiles on demand and feels noticeably laggy.
 
 ```bash
-# 启动（会话名固定为 whitenote，日志落到 logs/dev.log）
+# Start (session name is fixed to "whitenote"; logs go to logs/prod.log; requires a prior pnpm build)
 tmux new-session -d -s whitenote -c /root/Code/whitenote
-tmux send-keys -t whitenote 'pnpm dev 2>&1 | tee logs/dev.log' Enter
+tmux send-keys -t whitenote 'pnpm start 2>&1 | tee logs/prod.log' Enter
 
-# 查看实时输出
+# View live output
 tmux capture-pane -t whitenote -p
 
-# 改完代码后重启（Ctrl-C 停掉前台进程，再重新 send-keys 启动）
+# Restart after code changes: production mode serves the prebuilt bundle,
+# so always build before restarting
+pnpm build
 tmux send-keys -t whitenote C-c
-tmux send-keys -t whitenote 'pnpm dev 2>&1 | tee logs/dev.log' Enter
+tmux send-keys -t whitenote 'pnpm start 2>&1 | tee logs/prod.log' Enter
 
-# 停止
+# Health check (ready when status=healthy and checks.database=true)
+curl -s http://localhost:3077/api/health
+
+# Stop
 tmux kill-session -t whitenote
 ```
 
-`.env` 为本地文件且被 `.gitignore` 忽略，包含 `NEXTAUTH_SECRET` / `ENCRYPTION_KEY` 等凭据，不要提交。
+`.env` is a local file ignored by `.gitignore`; it contains credentials
+(`NEXTAUTH_SECRET` / `ENCRYPTION_KEY`) and must never be committed.
 
 ### Production
 
@@ -164,44 +174,44 @@ Note: Cron tasks (like daily briefings) have been removed. FileWatcher is disabl
 src/
 ├── app/                    # Next.js App Router
 │   ├── api/               # API routes (auth, messages, media)
-│   ├── page.tsx           # 首页 (Home page)
-│   ├── status/[id]/       # 帖子详情页面 (Message detail page)
-│   │   ├── page.tsx       # 帖子详情页
-│   │   ├── reply/page.tsx # 移动端回复页面 (Mobile reply page)
+│   ├── page.tsx           # Home page
+│   ├── status/[id]/       # Message detail pages
+│   │   ├── page.tsx       # Message detail page
+│   │   ├── reply/page.tsx # Mobile reply page
 │   │   └── comment/[commentId]/
-│   │       ├── page.tsx   # 评论详情页 (Comment detail page)
-│   │       └── reply/page.tsx # 移动端评论回复页面 (Mobile comment reply page)
-│   ├── retweet/page.tsx   # 移动端转发页面 (Mobile retweet page)
-│   ├── share/[id]/        # 公开分享页面 (Public share page)
+│   │       ├── page.tsx   # Comment detail page
+│   │       └── reply/page.tsx # Mobile comment reply page
+│   ├── retweet/page.tsx   # Mobile retweet page
+│   ├── share/[id]/        # Public share page
 │   └── [workspace]/       # Workspace-scoped pages
 ├── components/            # React components
-│   ├── InputMachine.tsx   # 主页输入组件 (Main input component with TipTap editor)
-│   ├── ReplyDialog.tsx    # 回复对话框组件 (Reply dialog component)
-│   ├── RetweetDialog.tsx  # 转发对话框组件 (Retweet/quote dialog component)
-│   ├── ShareDialog.tsx    # 分享对话框组件 (Share dialog component)
-│   ├── CompactReplyInput.tsx # 紧凑回复输入组件 (Compact reply input component)
-│   ├── CommentsList.tsx   # 评论列表组件 (Comments list component)
-│   ├── MessageCard.tsx    # 主消息卡片组件 (Main message card component)
-│   ├── QuotedMessageCard.tsx # 引用消息卡片组件 (Quoted message card component)
-│   ├── ActionRow.tsx      # 操作按钮行组件 (Action buttons row component)
-│   ├── TipTapViewer.tsx   # 富文本查看器组件 (Rich text viewer component)
-│   ├── MediaGrid.tsx      # 媒体网格显示组件 (Media grid display component)
-│   ├── ImageLightbox.tsx  # 图片灯箱组件 (Image lightbox component)
-│   ├── GoldieAvatar.tsx   # AI/用户头像组件 (AI/User avatar component)
-│   ├── layout/            # 布局组件 (Layout components)
-│   │   ├── MainLayout.tsx # 主布局组件
-│   │   ├── LeftSidebar.tsx # 左侧边栏 (Desktop left sidebar)
-│   │   ├── RightSidebar.tsx # 右侧边栏 (Desktop right sidebar with search)
-│   │   └── MobileNav.tsx   # 移动端导航 (Mobile navigation)
-│   ├── MessagesList.tsx   # 消息列表组件 (Message display with real-time updates)
+│   ├── InputMachine.tsx   # Main input component (TipTap editor)
+│   ├── ReplyDialog.tsx    # Reply dialog component
+│   ├── RetweetDialog.tsx  # Retweet/quote dialog component
+│   ├── ShareDialog.tsx    # Share dialog component
+│   ├── CompactReplyInput.tsx # Compact reply input component
+│   ├── CommentsList.tsx   # Comments list component
+│   ├── MessageCard.tsx    # Main message card component
+│   ├── QuotedMessageCard.tsx # Quoted message card component
+│   ├── ActionRow.tsx      # Action buttons row component
+│   ├── TipTapViewer.tsx   # Rich text viewer component
+│   ├── MediaGrid.tsx      # Media grid display component
+│   ├── ImageLightbox.tsx  # Image lightbox component
+│   ├── GoldieAvatar.tsx   # AI/User avatar component
+│   ├── layout/            # Layout components
+│   │   ├── MainLayout.tsx # Main layout component
+│   │   ├── LeftSidebar.tsx # Desktop left sidebar
+│   │   ├── RightSidebar.tsx # Desktop right sidebar with search
+│   │   └── MobileNav.tsx   # Mobile navigation
+│   ├── MessagesList.tsx   # Message display with real-time updates
 ├── lib/
 │   ├── socket/           # Socket.IO server configuration
 │   ├── queue/            # Simple in-process queue setup
 │   ├── ai/               # RAGFlow and AI service integrations
 ├── store/                # Zustand state management
 ├── hooks/                # Custom React hooks
-│   ├── useShare.ts       # 分享功能 Hook (Share functionality hook)
-│   └── use-mobile.tsx    # 移动端检测 Hook (Mobile detection hook)
+│   ├── useShare.ts       # Share functionality hook
+│   └── use-mobile.tsx    # Mobile detection hook
 └── types/                # TypeScript type definitions
 prisma/
 ├── schema.prisma         # Database schema
