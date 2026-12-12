@@ -105,7 +105,7 @@ export function QuotedMessageCard({ message, className }: QuotedMessageCardProps
       </div>
 
       {/* Message Content - truncated to 2 lines */}
-      <div className="text-sm text-muted-foreground leading-relaxed">
+      <div className="text-[15px] text-muted-foreground leading-5">
         <TipTapViewer 
           content={message.content} 
           onImageClick={handleMarkdownImageClick}

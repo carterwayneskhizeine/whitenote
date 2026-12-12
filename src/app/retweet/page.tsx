@@ -285,7 +285,7 @@ function MobileRetweetPageContent() {
                   {formatTime(target.createdAt)}
                 </span>
               </div>
-              <div className="mt-1 text-sm leading-normal text-muted-foreground line-clamp-3">
+              <div className="mt-1 text-[15px] leading-5 text-muted-foreground line-clamp-3">
                 <TipTapViewer content={target.content} onImageClick={handleMarkdownImageClick} />
               </div>
               {targetMedias && targetMedias.length > 0 && (

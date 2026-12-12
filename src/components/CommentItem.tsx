@@ -61,15 +61,15 @@ const sizeConfig = {
     content: "text-xs",
   },
   md: {
-    avatar: "lg" as const,
-    name: "text-sm",
-    handle: "text-sm",
-    time: "text-sm",
+    avatar: "md" as const,
+    name: "text-[15px]",
+    handle: "text-[15px]",
+    time: "text-[15px]",
     botIcon: "h-3.5 w-3.5",
     tag: "text-xs",
     menuButton: "h-6 w-6",
     menuIcon: "h-3.5 w-3.5",
-    content: "text-sm",
+    content: "text-[15px]",
   },
   lg: {
     avatar: "xl" as const,
@@ -185,7 +185,7 @@ export function CommentItem({
           <div
               ref={contentRef}
               className={cn(
-                "mt-1 leading-normal wrap-break-word text-foreground",
+                "mt-1 leading-5 wrap-break-word text-foreground",
                 config.content
               )}
             >

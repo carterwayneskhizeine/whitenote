@@ -355,6 +355,15 @@ export function TipTapViewer({
           max-width: 100%;
           overflow-wrap: break-word;
           word-break: break-word;
+          /* Follow the container's font size/line-height (X-style: timeline 15/20, detail 17/24)
+             instead of prose-sm's fixed 14px/1.71 */
+          font-size: inherit;
+          line-height: inherit;
+        }
+
+        /* No trailing margin on the last block, keeps gap to media/action row clean */
+        .tipTap-viewer .ProseMirror > :last-child {
+          margin-bottom: 0;
         }
 
         .tipTap-viewer.is-collapsed .ProseMirror {
@@ -400,11 +409,11 @@ export function TipTapViewer({
           margin-bottom: 0.5rem;
         }
 
-        /* Paragraphs */
+        /* Paragraphs: X-style breathing room between blocks (~one blank line) */
         .tipTap-viewer .ProseMirror p {
           margin-top: 0;
-          margin-bottom: 0;
-          line-height: 1.6;
+          margin-bottom: 1.25em;
+          line-height: inherit;
         }
 
         /* Code blocks */

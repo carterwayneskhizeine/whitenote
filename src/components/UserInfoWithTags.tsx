@@ -53,9 +53,9 @@ const sizeConfig = {
   },
   md: {
     avatar: "md" as const,
-    name: "text-sm",
-    handle: "text-sm",
-    time: "text-sm",
+    name: "text-[15px]",
+    handle: "text-[15px]",
+    time: "text-[15px]",
     botIcon: "h-3.5 w-3.5",
     tag: "text-xs",
   },

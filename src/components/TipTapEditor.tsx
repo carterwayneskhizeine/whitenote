@@ -131,7 +131,7 @@ export function TipTapEditor({
     },
     editorProps: {
       attributes: {
-        class: 'prose prose-sm dark:prose-invert focus:outline-none min-h-[min(300px,100%)] h-full w-full',
+        class: 'tiptap-editor-main prose prose-sm dark:prose-invert focus:outline-none min-h-[min(300px,100%)] h-full w-full',
         style: 'max-width: none !important; width: 100%;',
       },
     },
@@ -410,7 +410,7 @@ export function TipTapEditor({
           padding-right: 4px;
         }
         /* Remove default paragraph margins to prevent extra spacing */
-        .ProseMirror p {
+        .tiptap-editor-main p {
           margin-top: 0 !important;
           margin-bottom: 0 !important;
         }
@@ -422,7 +422,7 @@ export function TipTapEditor({
           border-radius: 0.2rem;
         }
         /* Custom placeholder styling */
-        .ProseMirror p.is-editor-empty:first-child::before {
+        .tiptap-editor-main p.is-editor-empty:first-child::before {
           color: var(--muted-foreground);
           content: attr(data-placeholder);
           float: left;

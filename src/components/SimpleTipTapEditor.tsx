@@ -93,7 +93,7 @@ export function SimpleTipTapEditor({
     editable: !disabled && !isProcessingAI,
     editorProps: {
       attributes: {
-        class: `prose prose-sm dark:prose-invert focus:outline-none w-full bg-transparent text-lg leading-6 placeholder:text-muted-foreground/60 whitespace-normal break-words overflow-wrap-anywhere ${isProcessingAI ? 'opacity-50 cursor-wait' : ''}`,
+        class: `tiptap-editor-simple prose prose-sm dark:prose-invert focus:outline-none w-full bg-transparent text-lg leading-6 placeholder:text-muted-foreground/60 whitespace-normal break-words overflow-wrap-anywhere ${isProcessingAI ? 'opacity-50 cursor-wait' : ''}`,
         style: `min-height: ${minHeight}`,
       },
     },
@@ -136,7 +136,7 @@ export function SimpleTipTapEditor({
 
       <style jsx global>{`
         /* Remove default paragraph margins to prevent extra spacing */
-        .ProseMirror p {
+        .tiptap-editor-simple p {
           margin-top: 0 !important;
           margin-bottom: 0 !important;
         }

@@ -287,7 +287,7 @@ export function ReplyDialog({
                                     {formatTime(target.createdAt)}
                                 </span>
                             </div>
-                            <div className="mt-1 text-sm leading-normal line-clamp-2">
+                            <div className="mt-1 text-[15px] leading-5 line-clamp-2">
                                 <TipTapViewer content={target.content} />
                             </div>
                             <div className="mt-3 text-sm text-muted-foreground">

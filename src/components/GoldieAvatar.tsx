@@ -18,14 +18,14 @@ interface GoldieAvatarProps {
 
 const sizeClasses = {
   sm: "h-5 w-5",
-  md: "h-8 w-8",
+  md: "h-10 w-10",
   lg: "h-9 w-9",
   xl: "h-12 w-12",
 }
 
 const fallbackSizeClasses = {
   sm: "text-[10px] font-semibold",
-  md: "text-xs font-semibold",
+  md: "text-sm font-semibold",
   lg: "text-xs font-semibold",
   xl: "text-sm font-semibold",
 }

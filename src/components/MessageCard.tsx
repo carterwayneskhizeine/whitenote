@@ -230,7 +230,7 @@ export function MessageCard({
                 tags={message.tags}
                 size="md"
                 align="baseline"
-                containerClassName="text-sm leading-5"
+                containerClassName="text-[15px] leading-5"
               />
               <div className="flex items-center">
                 {message.isPinned && <Pin className="h-4 w-4 text-muted-foreground fill-current mr-2" />}
@@ -265,7 +265,7 @@ export function MessageCard({
             <div className="flex flex-col">
               <div
                 ref={contentRef}
-                className="mt-1 text-sm break-words text-foreground leading-normal"
+                className="mt-1 text-[15px] break-words text-foreground leading-5"
               >
                 <TipTapViewer 
                   content={message.content} 
@@ -309,7 +309,7 @@ export function MessageCard({
                       })
                     })
                   }}
-                  className="text-primary text-sm font-medium mt-1 hover:underline text-left w-fit"
+                  className="text-primary text-[15px] font-medium mt-1 hover:underline text-left w-fit"
                 >
                   显示更多
                 </button>

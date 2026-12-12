@@ -291,7 +291,7 @@ export default function MobileReplyPage() {
                   {formatTime(message.createdAt)}
                 </span>
               </div>
-              <div className="mt-1 text-sm leading-normal line-clamp-3">
+              <div className="mt-1 text-[15px] leading-5 line-clamp-3">
                 <TipTapViewer content={message.content} onImageClick={handleMarkdownImageClick} />
               </div>
               {message.medias && message.medias.length > 0 && (

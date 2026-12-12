@@ -292,7 +292,7 @@ export default function MobileCommentReplyPage() {
                   {formatTime(comment.createdAt)}
                 </span>
               </div>
-              <div className="mt-1 text-sm leading-normal line-clamp-3">
+              <div className="mt-1 text-[15px] leading-5 line-clamp-3">
                 <TipTapViewer content={comment.content} onImageClick={handleMarkdownImageClick} />
               </div>
               {comment.medias && comment.medias.length > 0 && (

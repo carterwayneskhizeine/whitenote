@@ -450,7 +450,7 @@ export function InputMachine({ onSuccess }: InputMachineProps) {
     },
     editorProps: {
       attributes: {
-        class: `prose prose-sm dark:prose-invert focus:outline-none min-h-[50px] w-full bg-transparent text-lg leading-6 placeholder:text-muted-foreground/60 whitespace-normal break-words overflow-wrap-anywhere ${isProcessingAI ? 'opacity-50 cursor-wait' : ''}`,
+        class: `tiptap-editor-inputmachine prose prose-sm dark:prose-invert focus:outline-none min-h-[50px] w-full bg-transparent text-lg leading-6 placeholder:text-muted-foreground/60 whitespace-normal break-words overflow-wrap-anywhere ${isProcessingAI ? 'opacity-50 cursor-wait' : ''}`,
       },
     },
     onUpdate: ({ editor }) => {
@@ -742,7 +742,9 @@ export function InputMachine({ onSuccess }: InputMachineProps) {
 
       <style jsx global>{`
         /* Remove default paragraph margins to prevent extra spacing */
-        .ProseMirror p {
+        /* Scope to this editor only: a bare .ProseMirror p here leaks into every
+           TipTapViewer on the page (readers) and kills their paragraph spacing */
+        .tiptap-editor-inputmachine p {
           margin-top: 0 !important;
           margin-bottom: 0 !important;
         }

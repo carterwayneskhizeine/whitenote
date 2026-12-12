@@ -190,7 +190,7 @@ function StatusPageContent() {
             {/* Main Post Content */}
             <div className="p-4">
                 <div className="flex items-start justify-between">
-                    <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 text-sm leading-5">
+                    <div className="flex flex-wrap items-baseline gap-x-1 gap-y-0.5 text-[15px] leading-5">
                         {message.author ? (
                             <>
                                 <span className="font-bold text-foreground hover:underline">
@@ -257,7 +257,7 @@ function StatusPageContent() {
 
                 <div
                     ref={contentRef}
-                    className="mt-4 text-sm leading-normal wrap-break-word break-words text-foreground"
+                    className="mt-4 text-[17px] leading-6 wrap-break-word break-words text-foreground"
                 >
                     <TipTapViewer 
                         content={message.content} 
@@ -297,7 +297,7 @@ function StatusPageContent() {
                                 })
                             })
                         }}
-                        className="text-primary text-sm font-medium mt-1 hover:underline text-left w-fit"
+                        className="text-primary text-[15px] font-medium mt-1 hover:underline text-left w-fit"
                     >
                         显示更多
                     </button>
