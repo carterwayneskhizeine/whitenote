@@ -11,6 +11,10 @@ interface ChatOptions {
   messages: ChatMessage[]
   model?: string // 可选：覆盖默认模型
   stream?: boolean
+  // 非流式调用默认关闭思考模式（enableThinking: true 可覆盖）。
+  // 混合推理模型（如 Qwen3.5 系列）在非流式下必须把整条思考链生成完才返回，
+  // 小请求也要 70s+，极易撞上 120s 超时；自动打标签等结构化提取不需要思考。
+  enableThinking?: boolean
 }
 
 /**
@@ -33,20 +37,39 @@ export async function callOpenAI(options: ChatOptions): Promise<string> {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), 120000)
 
-  try {
-    const response = await fetch(url, {
+  const body: Record<string, unknown> = {
+    model: options.model || config.openaiModel,
+    messages: options.messages,
+    stream: false,
+  }
+  // 非流式默认显式关闭思考模式（provider 不支持时自动回退重试一次）
+  const disableThinking = options.enableThinking !== true
+  if (disableThinking) body.enable_thinking = false
+
+  const doFetch = () =>
+    fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${config.openaiApiKey}`,
       },
-      body: JSON.stringify({
-        model: options.model || config.openaiModel,
-        messages: options.messages,
-        stream: false,
-      }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     })
+
+  try {
+    let response = await doFetch()
+
+    // 部分 provider（如 OpenAI 官方）会拒绝未知参数，去掉后重试一次
+    if (!response.ok && response.status === 400 && disableThinking) {
+      const errText = await response.text()
+      if (/enable_thinking|unrecognized|unexpected|unknown (request )?argument|unknown field/i.test(errText)) {
+        delete body.enable_thinking
+        response = await doFetch()
+      } else {
+        throw new Error(`OpenAI API error: ${errText}`)
+      }
+    }
 
     if (!response.ok) {
       const error = await response.text()

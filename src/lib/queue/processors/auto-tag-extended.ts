@@ -110,6 +110,8 @@ export async function processAutoTagExtended(job: Job<AutoTagJobData>) {
     }
   } catch (error) {
     console.error(`[AutoTagExtended] Failed for ${contentType} ${contentId}:`, error)
+    // 抛出让队列的重试机制生效（此前错误被吞掉，队列误认为任务成功）
+    throw error
   }
 }
 
@@ -221,5 +223,7 @@ ${comment.content}
     console.log(`[AutoTagExtended] Successfully applied tags to comment: ${commentId}`)
   } catch (error) {
     console.error(`[AutoTagExtended] Failed for comment ${commentId}:`, error)
+    // 抛出让上层 processor 与队列的重试机制生效（此前错误被吞掉）
+    throw error
   }
 }

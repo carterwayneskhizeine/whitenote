@@ -108,5 +108,7 @@ ${message.content}
     console.log(`[AutoTag] Successfully applied tags to message: ${messageId}`)
   } catch (error) {
     console.error(`[AutoTag] Failed for message ${messageId}:`, error)
+    // 抛出让队列的重试机制生效（此前错误被吞掉，队列误认为任务成功，消息永远没有标签）
+    throw error
   }
 }
