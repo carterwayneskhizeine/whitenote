@@ -116,6 +116,25 @@ export function ensureVecTable(workspaceId: string, dimension: number): void {
   `).run(workspaceId, dimension)
 }
 
+/**
+ * 查询 workspace 向量表的已记录维度，不建表也不重建。
+ * 返回 null 表示该 workspace 还没建过向量表。
+ * 搜索路径必须用它先核对维度：直接 ensureVecTable 会在维度不匹配时
+ * drop 重建，一次搜索就把别人的索引清空了。
+ */
+export function getVecDimension(workspaceId: string): number | null {
+  const db = getVecDb()
+  try {
+    const recorded = db
+      .prepare(`SELECT dimension FROM ${dimsTable()} WHERE workspace_id = ?`)
+      .get(workspaceId) as { dimension: number } | undefined
+    return recorded ? recorded.dimension : null
+  } catch {
+    // 维度表本身不存在（从未做过索引）
+    return null
+  }
+}
+
 export function storeChunks(
   workspaceId: string,
   contentId: string,

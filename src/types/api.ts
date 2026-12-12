@@ -264,11 +264,16 @@ export interface CommentWithRelations {
     }
   }>
   type: 'comment'
+  // 混合搜索附加字段：本条结果是关键词命中、语义命中还是双命中，score 为 RRF 融合分
+  matchedVia?: 'keyword' | 'semantic' | 'both'
+  score?: number
 }
 
 // 搜索结果中的消息类型
 export interface MessageSearchResult extends MessageWithRelations {
   type: 'message'
+  matchedVia?: 'keyword' | 'semantic' | 'both'
+  score?: number
 }
 
 // 搜索结果联合类型
@@ -283,6 +288,9 @@ export interface SearchResponse {
     totalPages: number
     messageCount: number
     commentCount: number
+    // 混合搜索：本次是否执行了语义检索，以及语义通道召回的条数
+    semantic?: boolean
+    semanticCount?: number
   }
   error?: string
 }

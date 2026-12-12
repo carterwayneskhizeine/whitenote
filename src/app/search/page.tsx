@@ -55,7 +55,9 @@ export default function SearchPage() {
       }
 
       setIsSearching(true)
-      searchApi.search({ q: query, saveHistory: false })
+      // 输入预览走纯文本匹配，避免每次停顿都调用 embedding API；
+      // 回车确认后才执行混合搜索
+      searchApi.search({ q: query, saveHistory: false, semantic: false })
         .then((result) => {
           if (result.data) {
             setSearchResults(result.data)
@@ -90,7 +92,8 @@ export default function SearchPage() {
 
     setIsSearching(true)
     try {
-      const result = await searchApi.search({ q: query, saveHistory: true })
+      // 确认搜索：关键词 + 语义混合检索
+      const result = await searchApi.search({ q: query, saveHistory: true, semantic: true })
       if (result.data) {
         setSearchResults(result.data)
         // 刷新搜索历史
@@ -111,8 +114,8 @@ export default function SearchPage() {
 
   // 点击搜索结果（记录搜索历史）
   const handleResultClick = async (item: SearchResultItem, query: string) => {
-    // 记录搜索历史
-    await searchApi.search({ q: query, saveHistory: true })
+    // 记录搜索历史（结果已展示，这里只做记录，不重复跑语义检索）
+    await searchApi.search({ q: query, saveHistory: true, semantic: false })
 
     if (item.type === "comment") {
       // 评论结果 - 导航到评论详情页
@@ -224,6 +227,11 @@ export default function SearchPage() {
                           {item.type === "comment" && (
                             <span className="text-xs text-muted-foreground">
                               · 评论
+                            </span>
+                          )}
+                          {item.matchedVia === "semantic" && (
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                              语义
                             </span>
                           )}
                           <span className="text-xs text-muted-foreground">
