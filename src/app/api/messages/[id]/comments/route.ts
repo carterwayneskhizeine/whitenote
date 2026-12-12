@@ -2,6 +2,7 @@ import { requireAuth, AuthError } from "@/lib/api-auth"
 import prisma from "@/lib/prisma"
 import { NextRequest } from "next/server"
 import { addTask } from "@/lib/queue"
+import { assertSafeMediaUrl } from "@/lib/url-guard"
 
 // 强制动态渲染，避免评论列表被任何中间层（CDN/Next 缓存）缓存
 // AI 回复落地后立刻调用的 fetchComments 需要拿到刚刚写入的最终内容
@@ -15,6 +16,17 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const session = await requireAuth()
     const { id } = await params
+
+    // Tenancy: gate comment access on message ownership (system broadcasts,
+    // authorId=null, stay readable). Siblings like /api/comments/[id] enforce
+    // comment.message.authorId — this route was the deviation.
+    const message = await prisma.message.findUnique({
+      where: { id },
+      select: { authorId: true },
+    })
+    if (!message || (message.authorId !== null && message.authorId !== session.user.id)) {
+      return Response.json({ error: "Message not found" }, { status: 404 })
+    }
 
     const comments = await prisma.comment.findMany({
     where: { messageId: id },
@@ -77,12 +89,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const session = await requireAuth()
     const { id } = await params
 
-    // 验证消息存在
+    // 验证消息存在 + 归属（他人私有消息不可评论；系统广播 authorId=null 放行）
     const message = await prisma.message.findUnique({
       where: { id },
     })
 
-    if (!message) {
+    if (!message || (message.authorId !== null && message.authorId !== session.user.id)) {
       return Response.json({ error: "Message not found" }, { status: 404 })
     }
 
@@ -91,6 +103,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     if ((!content || content.trim() === "") && (!media || media.length === 0)) {
       return Response.json({ error: "Content or media is required" }, { status: 400 })
+    }
+
+    // SSRF guard: media URLs are fetched server-side (RAGFlow image pipeline)
+    if (media && media.length > 0) {
+      for (const m of media) {
+        assertSafeMediaUrl(m?.url)
+      }
     }
 
     const comment = await prisma.comment.create({

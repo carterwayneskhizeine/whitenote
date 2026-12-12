@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { stat } from "fs/promises"
 import { createReadStream, existsSync } from "fs"
-import { join } from "path"
+import { basename, join } from "path"
 import { Readable } from "stream"
 
 // Upload directory outside the codebase
@@ -26,7 +26,16 @@ export async function GET(
   { params }: { params: Promise<{ filename: string }> }
 ) {
   const { filename } = await params
-  const filePath = join(UPLOAD_DIR, filename)
+
+  // Block path traversal: only ever serve files directly inside UPLOAD_DIR.
+  // URL-encoded "%2f" survives into the route param, so "../" sequences reach
+  // join() intact. basename() collapses them; a mismatch (or a dotfile) is
+  // rejected outright.
+  const safeName = basename(filename)
+  if (safeName !== filename || safeName.startsWith(".")) {
+    return NextResponse.json({ error: "File not found" }, { status: 404 })
+  }
+  const filePath = join(UPLOAD_DIR, safeName)
 
   // Check if file exists
   if (!existsSync(filePath)) {

@@ -29,7 +29,7 @@ interface Comment {
     id: string
     name: string | null
     avatar: string | null
-    email: string | null
+    handle: string | null
   } | null
   quotedMessage: any
   message: {
@@ -156,7 +156,7 @@ export default function CommentSharePage() {
         if (!comment) return
         try {
             const authorName = comment.author?.name || "GoldieRill"
-            const authorHandle = getHandle(comment.author?.email || null, !!comment.author)
+            const authorHandle = comment.author ? (comment.author.handle ?? "user") : "AI"
             const time = formatTime(comment.createdAt)
             const tags = comment.tags.length > 0
                 ? '\n' + comment.tags.map(({ tag }) => `#${tag.name}`).join(' ')
@@ -362,7 +362,7 @@ export default function CommentSharePage() {
                                     {comment.author?.name || "GoldieRill"}
                                 </span>
                                 <span className="text-muted-foreground">
-                                    @{getHandle(comment.author?.email || null, !!comment.author)}
+                                    @{comment.author ? (comment.author.handle ?? "user") : "AI"}
                                 </span>
                             </div>
                             <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">

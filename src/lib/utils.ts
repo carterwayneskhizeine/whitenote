@@ -52,3 +52,25 @@ export function getHandle(email: string | null, hasAuthor: boolean): string {
   if (!email) return "user"
   return email.split('@')[0]
 }
+
+/**
+ * 公共分享载荷不得携带原始邮箱（PII）。递归把 author 的 `email` 字段替换为
+ * `handle`（邮箱 @ 前缀），与分享页 getHandle() 的展示约定一致。
+ */
+export function stripEmailsDeep<T>(payload: T): T {
+  if (Array.isArray(payload)) {
+    return payload.map((item) => stripEmailsDeep(item)) as unknown as T
+  }
+  if (payload && typeof payload === "object") {
+    const out: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(payload as Record<string, unknown>)) {
+      if (key === "email") {
+        out["handle"] = typeof value === "string" ? value.split("@")[0] : null
+      } else {
+        out[key] = stripEmailsDeep(value)
+      }
+    }
+    return out as unknown as T
+  }
+  return payload
+}

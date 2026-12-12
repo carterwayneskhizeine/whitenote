@@ -1,5 +1,6 @@
 import { requireAuth, AuthError } from "@/lib/api-auth"
 import { searchRAG } from "@/lib/ai/rag"
+import prisma from "@/lib/prisma"
 import { NextRequest } from "next/server"
 
 export const runtime = 'nodejs'
@@ -14,8 +15,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { query, workspaceId, mode = 'semantic', limit = 10 } = body
 
-    if (!query || !workspaceId) {
+    if (!query || typeof workspaceId !== "string") {
       return Response.json({ error: "query and workspaceId are required" }, { status: 400 })
+    }
+
+    // Tenancy: only the workspace owner may search its RAG index. Without this
+    // check any authenticated user could read arbitrary workspaces' content.
+    const workspace = await prisma.workspace.findFirst({
+      where: { id: workspaceId, userId: session.user.id },
+      select: { id: true },
+    })
+    if (!workspace) {
+      return Response.json({ error: "Workspace not found" }, { status: 404 })
     }
 
     const results = await searchRAG(session.user.id, workspaceId, query, { mode, limit })

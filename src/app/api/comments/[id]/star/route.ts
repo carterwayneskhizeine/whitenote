@@ -20,6 +20,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return Response.json({ error: "Comment not found" }, { status: 404 })
     }
 
+    // Tenancy: only the author may toggle their comment's star
+    if (comment.authorId !== session.user.id) {
+      return Response.json({ error: "Comment not found" }, { status: 404 })
+    }
+
     // 切换isStarred状态
     const updatedComment = await prisma.comment.update({
       where: { id },

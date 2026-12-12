@@ -6,10 +6,14 @@
  *   - mdToHtml  → 将 markdown 转成语义化 HTML（用于 clean view 服务端渲染）
  *
  * 支持的 markdown 语法：
- *   标题 h1-h6 · 段落 · 换行 · 粗体 · 斜体 · 删除线
- *   行内代码 · 围栏代码块（带语言标签）· 引用块
- *   无序列表 · 有序列表 · 链接 · 图片
+ *   标题 h1-h6 · 段落 · 无序列表 · 有序列表 · 引用块
+ *   行内代码 · 围栏代码块（带语言标签）· 链接 · 图片
+ *
+ * SECURITY: 输出会经 dangerouslySetInnerHTML 注入分享页。行内规则不会转义
+ * 原始 HTML，因此统一过 DOMPurify——内容是用户存储的不可信输入。
  */
+
+import DOMPurify from "isomorphic-dompurify"
 
 // ── 纯文本提取 ────────────────────────────────────────────────────────────────
 
@@ -181,5 +185,6 @@ export function mdToHtml(md: string): string {
   flushList()
   flushParagraph()
 
-  return output.join("\n")
+  // Strip active HTML from untrusted stored content before it is embedded.
+  return DOMPurify.sanitize(output.join("\n"))
 }

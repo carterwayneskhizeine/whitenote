@@ -56,10 +56,10 @@ const commentInclude: Prisma.CommentInclude = {
 /**
  * 保存搜索历史，最多保留10条
  */
-async function saveSearchHistory(query: string) {
-  // 检查是否已存在相同的查询
+async function saveSearchHistory(query: string, userId: string) {
+  // 检查是否已存在相同的查询（按用户隔离，历史不跨用户共享）
   const existing = await prisma.searchHistory.findFirst({
-    where: { query },
+    where: { query, userId },
     orderBy: { createdAt: "desc" },
   })
 
@@ -69,10 +69,10 @@ async function saveSearchHistory(query: string) {
   }
 
   // 创建新的搜索历史
-  await prisma.searchHistory.create({ data: { query } })
+  await prisma.searchHistory.create({ data: { query, userId } })
 
   // 如果超过限制，删除最旧的记录
-  const count = await prisma.searchHistory.count()
+  const count = await prisma.searchHistory.count({ where: { userId } })
   if (count > MAX_SEARCH_HISTORY) {
     const oldestRecords = await prisma.searchHistory.findMany({
       orderBy: { createdAt: "asc" },
@@ -275,9 +275,10 @@ export async function GET(request: NextRequest) {
       rawType === "messages" || rawType === "comments" ? rawType : "all"
     const semanticEnabled = searchParams.get("semantic") !== "false"
 
-    // 返回搜索历史
+    // 返回搜索历史（仅当前用户的）
     if (returnHistory) {
       const history = await prisma.searchHistory.findMany({
+        where: { userId: session.user.id },
         orderBy: { createdAt: "desc" },
         take: 10,
         select: {
@@ -297,7 +298,7 @@ export async function GET(request: NextRequest) {
 
     // 保存搜索历史（仅在明确要求时记录）
     if (saveHistory) {
-      await saveSearchHistory(query.trim())
+      await saveSearchHistory(query.trim(), session.user.id)
     }
 
     const searchInMessages = type === "all" || type === "messages"

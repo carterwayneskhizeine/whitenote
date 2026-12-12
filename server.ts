@@ -2,6 +2,7 @@ import "dotenv/config"  // 必须在所有其他导入之前
 import { createServer } from "http"
 import next from "next"
 import { initSocketServer } from "./src/lib/socket/server"
+import { decode } from "next-auth/jwt"
 import * as fs from "fs"
 import * as path from "path"
 import { promisify } from "util"
@@ -67,7 +68,49 @@ app.prepare().then(() => {
     })
 })
 
+// NextAuth 的 auth() 依赖 Next 的请求上下文，原生 http 处理器里没有；
+// 这里直接解码 session JWT（密钥与 Auth.js 相同，salt 即 cookie 名）。
+const SESSION_COOKIE_NAMES = [
+  "authjs.session-token",
+  "__Secure-authjs.session-token",
+  "next-auth.session-token",
+  "__Secure-next-auth.session-token",
+]
+
+async function readSessionFromCookie(cookieHeader: string): Promise<Record<string, unknown> | null> {
+  const pairs = cookieHeader.split(/;\s*/).filter(Boolean)
+  for (const name of SESSION_COOKIE_NAMES) {
+    const pair = pairs.find((p) => p.startsWith(name + "="))
+    if (!pair) continue
+    const token = pair.slice(name.length + 1)
+    try {
+      const decoded = await decode({
+        token,
+        secret: process.env.AUTH_SECRET || process.env.NEXTAUTH_SECRET || "",
+        salt: name,
+      })
+      if (decoded) return decoded as Record<string, unknown>
+    } catch {
+      // 尝试下一个候选 cookie
+    }
+  }
+  return null
+}
+
 async function handleUpload(req: any, res: any) {
+  // SECURITY: this raw handler intercepts POST /api/upload before Next.js, so
+  // the auth() check inside src/app/api/upload/route.ts never runs for these
+  // requests. Verify the NextAuth session here; fail closed on any error.
+  try {
+    const cookieHeader = (req.headers.cookie as string) || ""
+    const session = await readSessionFromCookie(cookieHeader)
+    if (!session?.sub && !session?.id) throw new Error("no session")
+  } catch {
+    res.writeHead(401, { "Content-Type": "application/json" })
+    res.end(JSON.stringify({ error: "Unauthorized" }))
+    return
+  }
+
   // Parse the boundary from content type
   const contentType = req.headers["content-type"] || ""
   const boundaryMatch = contentType.match(/boundary=([^;]+)/i)

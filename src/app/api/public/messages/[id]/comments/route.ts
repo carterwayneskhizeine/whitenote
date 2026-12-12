@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import { stripEmailsDeep } from "@/lib/utils"
 import { NextRequest } from "next/server"
 
 /**
@@ -56,7 +57,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       retweetCount: comment._count.retweets,
     }))
 
-    return Response.json({ data: commentsWithCounts })
+    // 公共载荷脱敏：作者邮箱不出网，只保留 @handle
+    return Response.json({ data: stripEmailsDeep(commentsWithCounts) })
   } catch (error) {
     console.error("Failed to fetch comments:", error)
     return Response.json({ error: "Failed to fetch comments" }, { status: 500 })

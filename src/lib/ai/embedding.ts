@@ -2,6 +2,8 @@
  * Embedding generation via OpenAI-compatible API (SiliconFlow, etc.)
  */
 
+import { assertSafePublicUrl } from "@/lib/url-guard"
+
 export interface EmbeddingConfig {
   baseUrl: string
   apiKey: string
@@ -34,6 +36,7 @@ export async function getEmbeddings(texts: string[], config: EmbeddingConfig): P
 
 async function callEmbeddingApi(texts: string[], config: EmbeddingConfig): Promise<Float32Array[]> {
   const url = `${config.baseUrl.replace(/\/+$/, '')}/embeddings`
+  assertSafePublicUrl(url, "embedding base URL")
 
   for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
     try {

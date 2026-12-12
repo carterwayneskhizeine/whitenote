@@ -40,6 +40,14 @@ function getVecDb(): Database {
 }
 
 function safeId(workspaceId: string): string {
+  // Identifiers are interpolated into SQL (db.exec + prepared statements).
+  // Enforce a strict charset so crafted ids can never alter statement structure;
+  // cuid() ids always pass, anything else throws before touching SQL.
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(workspaceId)) {
+    throw new Error(
+      `Invalid workspace id for vector store: ${JSON.stringify(workspaceId.slice(0, 64))}`
+    )
+  }
   return workspaceId.replace(/-/g, '_')
 }
 

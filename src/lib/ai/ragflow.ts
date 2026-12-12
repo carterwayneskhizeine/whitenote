@@ -1,6 +1,7 @@
 import { getAiConfig } from "./config"
 import prisma from "@/lib/prisma"
 import { SseLineBuffer } from "./sse"
+import { assertSafePublicUrl, assertSafeMediaUrl } from "@/lib/url-guard"
 
 interface RAGFlowMessage {
   role: "user" | "assistant"
@@ -55,6 +56,8 @@ export async function callRAGFlowWithChatId(
   chatId: string,
   messages: RAGFlowMessage[]
 ): Promise<{ content: string; references?: Array<{ content: string; source: string }> }> {
+  assertSafePublicUrl(`${ragflowBaseUrl}/api/v1/datasets`, "RAGFlow base URL")
+
   // 添加请求日志
   console.log('[RAGFlow] Starting chat request:', {
     baseUrl: ragflowBaseUrl,
@@ -154,6 +157,8 @@ export async function* callRAGFlowWithChatIdStream(
   chatId: string,
   messages: RAGFlowMessage[]
 ): AsyncGenerator<{ content: string; references?: Array<{ content: string; source: string }> }> {
+  assertSafePublicUrl(`${ragflowBaseUrl}/api/v1/datasets`, "RAGFlow base URL")
+
   console.log('[RAGFlow Stream] Starting request:', {
     baseUrl: ragflowBaseUrl,
     chatId: chatId,
@@ -278,6 +283,7 @@ async function uploadImageToRAGFlow(
     console.log("[RAGFlow] Full image URL:", fullImageUrl)
 
     // 从 URL 下载图片
+    assertSafeMediaUrl(media.url)
     const imageResponse = await fetch(fullImageUrl)
     if (!imageResponse.ok) {
       throw new Error(`Failed to fetch image: ${imageResponse.statusText}`)
@@ -471,6 +477,8 @@ export async function syncToRAGFlowWithDatasetId(
   content: string,
   medias?: Media[]
 ) {
+  assertSafePublicUrl(`${ragflowBaseUrl}/api/v1/datasets`, "RAGFlow base URL")
+
   try {
     console.log("[RAGFlow] Syncing message:", messageId, "to dataset:", datasetId)
 
@@ -605,6 +613,7 @@ async function deleteRAGFlowDocuments(
   id: string,
   contentType: 'message' | 'comment' = 'message'
 ) {
+  assertSafePublicUrl(`${ragflowBaseUrl}/api/v1/datasets`, "RAGFlow base URL")
   try {
     // 1. 删除文本文档（文档名格式：message_{id}.md）
     const documentName = `message_${id}.md`
@@ -722,6 +731,8 @@ export async function updateRAGFlow(
     console.warn("[RAGFlow] API key not configured, skipping update")
     return
   }
+
+  assertSafePublicUrl(`${config.ragflowBaseUrl}/api/v1/datasets`, "RAGFlow base URL")
 
   try {
     console.log("[RAGFlow] Updating message:", messageId)

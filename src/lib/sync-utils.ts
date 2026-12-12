@@ -120,9 +120,11 @@ export function sanitizeFolderName(name: string): string {
     return 'untitled-workspace'
   }
 
-  // Remove filesystem-unsafe characters
+  // Remove filesystem-unsafe characters (and leading dots: a workspace named
+  // ".." would escape the sync root when joined)
   let sanitized = name
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '') // Remove unsafe chars
+    .replace(/^\.+/, '') // Strip leading dots ("..", ".hidden")
     .replace(/\s+/g, '-') // Replace spaces with hyphens
     .replace(/-+/g, '-') // Collapse multiple hyphens
     .trim()
@@ -138,6 +140,31 @@ export function sanitizeFolderName(name: string): string {
   }
 
   return sanitized
+}
+
+/**
+ * Validate a client-supplied entry name used in rename operations.
+ * The name is joined into filesystem paths by the rename helpers, so it must
+ * never contain path separators or leading dots (covers "..", hidden files).
+ */
+export function isValidSyncEntryName(name: unknown): name is string {
+  if (typeof name !== "string") return false
+  const n = name.trim()
+  if (!n || n.length > 255) return false
+  if (n.includes("/") || n.includes("\\")) return false
+  if (n.startsWith(".")) return false
+  return true
+}
+
+/**
+ * Refuse any rename whose destination resolves outside the sync root.
+ */
+function assertPathInsideSyncDir(target: string): void {
+  const resolved = path.resolve(target)
+  const root = path.resolve(SYNC_DIR)
+  if (resolved !== root && !resolved.startsWith(root + path.sep)) {
+    throw new Error(`Refusing to touch path outside sync dir: ${target}`)
+  }
 }
 
 /**
@@ -1441,6 +1468,7 @@ export async function renameWorkspaceFolder(
   const ws = getWorkspaceData(workspaceId)
   const oldPath = getWorkspaceDir(workspaceId)
   const newPath = path.join(SYNC_DIR, newFolderName)
+  assertPathInsideSyncDir(newPath)
 
   try {
     fs.renameSync(oldPath, newPath)
@@ -1473,6 +1501,7 @@ export async function renameMessageFile(
   const workspaceDir = getWorkspaceDir(workspaceId)
   const oldPath = path.join(workspaceDir, message.currentFilename)
   const newPath = path.join(workspaceDir, newFileName)
+  assertPathInsideSyncDir(newPath)
 
   try {
     fs.renameSync(oldPath, newPath)
@@ -1505,6 +1534,7 @@ export async function renameCommentFolder(
   const workspaceDir = getWorkspaceDir(workspaceId)
   const oldPath = path.join(workspaceDir, comment.folderName)
   const newPath = path.join(workspaceDir, newFolderName)
+  assertPathInsideSyncDir(newPath)
 
   try {
     fs.renameSync(oldPath, newPath)
@@ -1537,6 +1567,7 @@ export async function renameCommentFile(
   const workspaceDir = getWorkspaceDir(workspaceId)
   const oldPath = path.join(workspaceDir, comment.folderName, comment.currentFilename)
   const newPath = path.join(workspaceDir, comment.folderName, newFileName)
+  assertPathInsideSyncDir(newPath)
 
   try {
     fs.renameSync(oldPath, newPath)

@@ -11,6 +11,11 @@ export const runtime = 'nodejs'
  */
 export async function POST(request: NextRequest) {
   try {
+    // 注册开关：设置 ALLOW_REGISTRATION=false 可关闭公网开放注册
+    if (process.env.ALLOW_REGISTRATION === "false") {
+      return Response.json({ error: "Registration is disabled" }, { status: 403 })
+    }
+
     const body = await request.json()
     const { email, password, name } = body
 
@@ -67,15 +72,15 @@ export async function POST(request: NextRequest) {
     })
 
     // 为新用户创建默认 AI 配置
+    // SECURITY: 不把服务器级 env 密钥复制进用户配置——base URL 是用户可改的，
+    // 谁拿到副本都能把请求导向自己的服务器把密钥带走。密钥只属于用户自己。
     await prisma.aiConfig.create({
       data: {
         userId: user.id,
         openaiBaseUrl: process.env.OPENAI_BASE_URL || "http://localhost:4000",
-        openaiApiKey: process.env.OPENAI_API_KEY || "",
         openaiModel: process.env.OPENAI_MODEL || "gpt-3.5-turbo",
         autoTagModel: process.env.OPENAI_MODEL || "gpt-3.5-turbo",
         ragflowBaseUrl: process.env.RAGFLOW_BASE_URL || "http://localhost:4154",
-        ragflowApiKey: process.env.RAGFLOW_API_KEY || "",
         aiPersonality: "friendly",
       },
     })

@@ -5,6 +5,7 @@ import { addTask } from "@/lib/queue"
 import { NextRequest } from "next/server"
 import { batchUpsertTags } from "@/lib/tag-utils"
 import { getSocketServer } from "@/lib/socket/server"
+import { assertSafeMediaUrl } from "@/lib/url-guard"
 
 /**
  * GET /api/messages
@@ -229,6 +230,13 @@ export async function POST(request: NextRequest) {
     let tagIds: string[] = []
     if (tags?.length > 0) {
       tagIds = await batchUpsertTags(tags)
+    }
+
+    // SSRF guard: media URLs are fetched server-side (RAGFlow image pipeline)
+    if (media && media.length > 0) {
+      for (const m of media) {
+        assertSafeMediaUrl(m?.url)
+      }
     }
 
     // 创建消息

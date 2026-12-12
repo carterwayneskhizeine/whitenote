@@ -20,6 +20,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       return Response.json({ error: "Message not found" }, { status: 404 })
     }
 
+    // Tenancy: only the author may toggle their message's star
+    if (message.authorId !== session.user.id) {
+      return Response.json({ error: "Message not found" }, { status: 404 })
+    }
+
     // 切换isStarred状态
     const updatedMessage = await prisma.message.update({
       where: { id },

@@ -1,5 +1,6 @@
 import { requireAuth, AuthError } from "@/lib/api-auth"
 import { reindexWorkspace } from "@/lib/ai/rag"
+import prisma from "@/lib/prisma"
 import { NextRequest } from "next/server"
 
 export const runtime = 'nodejs'
@@ -14,8 +15,19 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { workspaceId } = body
 
-    if (!workspaceId) {
+    if (!workspaceId || typeof workspaceId !== "string") {
       return Response.json({ error: "workspaceId is required" }, { status: 400 })
+    }
+
+    // Tenancy: only the workspace owner may re-index its content. Without this
+    // check any authenticated user could index (and then search) an arbitrary
+    // workspace's private messages with their own embedding config.
+    const workspace = await prisma.workspace.findFirst({
+      where: { id: workspaceId, userId: session.user.id },
+      select: { id: true },
+    })
+    if (!workspace) {
+      return Response.json({ error: "Workspace not found" }, { status: 404 })
     }
 
     const result = await reindexWorkspace(session.user.id, workspaceId)

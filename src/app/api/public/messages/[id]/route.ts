@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server"
 import prisma from "@/lib/prisma"
+import { stripEmailsDeep } from "@/lib/utils"
 
 interface RouteContext {
   params: Promise<{ id: string }>
@@ -76,5 +77,6 @@ export async function GET(request: NextRequest, context: RouteContext) {
     authorCommentSortOrder: HARDCODED_SORT_ORDER,
   }
 
-  return Response.json({ data: messageData })
+  // 公共载荷脱敏：作者邮箱不出网，只保留 @handle
+  return Response.json({ data: stripEmailsDeep(messageData) })
 }

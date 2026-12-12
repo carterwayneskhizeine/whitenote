@@ -65,6 +65,26 @@ tmux kill-session -t whitenote
 `.env` is a local file ignored by `.gitignore`; it contains credentials
 (`NEXTAUTH_SECRET` / `ENCRYPTION_KEY`) and must never be committed.
 
+Security-relevant env switches:
+
+- `SSRF_ALLOWED_HOSTS` — outbound AI/media endpoints are SSRF-guarded
+  (`src/lib/url-guard.ts` blocks private/loopback targets). A local RAGFlow is
+  allowlisted via `SSRF_ALLOWED_HOSTS=localhost:4154`; add any new self-hosted
+  AI service there or its integration will be blocked.
+- `ALLOW_REGISTRATION=false` — closes open registration (unset = open).
+- `STUDIO_PROXY_INSECURE=1` — disables the JWT check in the studio proxy
+  (local debugging only; never in production).
+
+### Prisma Studio Proxy (tmux session "studio-proxy")
+
+A separate tmux session runs `node scripts/studio-proxy.mjs`
+(172.17.0.1:51212 → 127.0.0.1:51212) so the Cloudflare tunnel can reach
+Prisma Studio. It only forwards requests carrying a valid Cloudflare Access
+JWT (ES256 verified against the CF account JWKS); direct access from any
+Docker container is rejected with 403. Restart it like the main service:
+`tmux send-keys -t studio-proxy C-c`, then re-run the same command in that
+session. Studio itself runs in the "prisma" tmux session.
+
 ### Production
 
 ```bash
@@ -236,3 +256,8 @@ HttpAPIRAGFlow/           # RAGFlow API automation scripts and documentation
 - Database must be seeded for AI commands to work
 - RAGFlow integration requires external service configuration per workspace
 - Background worker is automatically started via instrumentation.ts when the app boots
+
+## Subagent Policy
+
+- Launch at most **4 subagents in parallel** per batch. The user's coding plan enforces rate limits on parallel agent usage, and batches larger than 4 exhaust the quota.
+- If a task needs more subagents, split it into sequential waves of 4 or fewer, waiting for each wave to complete before launching the next.

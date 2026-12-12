@@ -1,5 +1,6 @@
 import { requireAuth, AuthError } from "@/lib/api-auth"
 import { getAiConfig, updateAiConfig, UserNotFoundError } from "@/lib/ai/config"
+import { assertSafePublicUrl, isSafePublicUrl } from "@/lib/url-guard"
 import { NextRequest } from "next/server"
 
 export const runtime = 'nodejs'
@@ -79,9 +80,24 @@ export async function PUT(request: NextRequest) {
       "embeddingModel",
     ]
 
+    const URL_FIELDS = new Set(["openaiBaseUrl", "ragflowBaseUrl", "embeddingBaseUrl", "asrApiUrl"])
+
     const updateData: Record<string, unknown> = {}
     for (const field of allowedFields) {
       if (body[field] !== undefined) {
+        if (URL_FIELDS.has(field)) {
+          // SSRF guard: these URLs are fetched server-side. Empty string clears
+          // the field; anything else must be a public http(s) URL.
+          const value = body[field]
+          if (value !== "" && (typeof value !== "string" || !isSafePublicUrl(value))) {
+            return Response.json(
+              {
+                error: `${field} must be a public http(s) URL (private/loopback targets are blocked unless allowlisted via SSRF_ALLOWED_HOSTS)`,
+              },
+              { status: 400 }
+            )
+          }
+        }
         updateData[field] = body[field]
       }
     }
@@ -126,6 +142,7 @@ export async function POST() {
     const config = await getAiConfig(session.user.id)
 
     // 测试 RAGFlow 连接
+    assertSafePublicUrl(`${config.ragflowBaseUrl}/api/v1/datasets`, "RAGFlow base URL")
     const response = await fetch(
       `${config.ragflowBaseUrl}/api/v1/datasets`,
       {

@@ -1,5 +1,6 @@
 import { requireAuth, AuthError } from "@/lib/api-auth"
-import { renameWorkspaceFolder } from "@/lib/sync-utils"
+import { renameWorkspaceFolder, isValidSyncEntryName } from "@/lib/sync-utils"
+import prisma from "@/lib/prisma"
 import { NextRequest } from "next/server"
 
 /**
@@ -13,13 +14,25 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const { workspaceId, newFolderName } = body
 
-    if (!workspaceId || !newFolderName) {
+    if (!workspaceId || typeof workspaceId !== "string" || !newFolderName) {
       return Response.json({ error: "workspaceId and newFolderName are required" }, { status: 400 })
     }
 
-    // Validate new folder name
-    if (typeof newFolderName !== 'string' || newFolderName.trim().length === 0) {
-      return Response.json({ error: "newFolderName must be a non-empty string" }, { status: 400 })
+    // Validate new folder name (it is joined into filesystem paths downstream)
+    if (!isValidSyncEntryName(newFolderName)) {
+      return Response.json(
+        { error: "newFolderName must be a non-empty string without path separators or leading dots" },
+        { status: 400 }
+      )
+    }
+
+    // Tenancy: only the workspace owner may rename its synced folder
+    const workspace = await prisma.workspace.findFirst({
+      where: { id: workspaceId, userId: session.user.id },
+      select: { id: true },
+    })
+    if (!workspace) {
+      return Response.json({ error: "Workspace not found" }, { status: 404 })
     }
 
     const success = await renameWorkspaceFolder(workspaceId, newFolderName.trim())

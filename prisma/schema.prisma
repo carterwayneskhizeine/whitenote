@@ -25,6 +25,7 @@ model User {
   retweets      Retweet[]
   aiCommands    AICommand[]
   workspaces    Workspace[]
+  searchHistory SearchHistory[]
 }
 
 model Account {
@@ -255,10 +256,13 @@ model AiConfig {
 
 model SearchHistory {
   id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   query     String
   createdAt DateTime @default(now())
 
   @@index([createdAt(sort: Desc)])
+  @@index([userId])
 }
 
 model AICommand {

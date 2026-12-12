@@ -6,7 +6,7 @@ import prisma from '@/lib/prisma'
 import { getAiConfig } from '@/lib/ai/config'
 import { chunkText } from '@/lib/ai/chunker'
 import { getEmbedding, getEmbeddings, type EmbeddingConfig } from '@/lib/ai/embedding'
-import { ensureVecTable, storeChunks, deleteChunks, searchChunks } from '@/lib/ai/vec-store'
+import { ensureVecTable, storeChunks, deleteChunks, searchChunks, getVecDimension } from '@/lib/ai/vec-store'
 import { syncToRAGFlowWithDatasetId } from '@/lib/ai/ragflow'
 
 export interface RAGSearchResult {
@@ -210,7 +210,16 @@ async function searchSqliteVec(
 ): Promise<RAGSearchResult[]> {
   const queryEmbedding = await getEmbedding(query, embConfig)
 
-  // 建表维度必须和查询向量一致，否则 MATCH 会报维度不匹配
+  // 建表维度必须和查询向量一致，否则 MATCH 会报维度不匹配。
+  // 但搜索路径绝不能触发 DROP 重建：维度记录与查询向量不一致说明调用方换了
+  // embedding 模型，此时应放弃本次检索，等重新索引后再搜。
+  const recordedDim = getVecDimension(workspaceId)
+  if (recordedDim !== null && recordedDim !== queryEmbedding.length) {
+    console.warn(
+      `[RAG] Skip vector search for ${workspaceId}: recorded dimension ${recordedDim} != query dimension ${queryEmbedding.length}; re-index required`
+    )
+    return []
+  }
   ensureVecTable(workspaceId, queryEmbedding.length)
 
   const results = searchChunks(workspaceId, queryEmbedding, topK)

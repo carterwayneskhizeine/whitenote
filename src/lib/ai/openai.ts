@@ -1,5 +1,6 @@
 import { getAiConfig } from "./config"
 import { SseLineBuffer, parseSseDataLine } from "./sse"
+import { assertSafePublicUrl } from "@/lib/url-guard"
 
 interface ChatMessage {
   role: "system" | "user" | "assistant"
@@ -32,6 +33,7 @@ export async function callOpenAI(options: ChatOptions): Promise<string> {
   // 确保 baseUrl 格式正确（移除末尾 /v1 或 /v1/ 及斜杠，统一由代码拼接）
   const baseUrl = config.openaiBaseUrl.replace(/\/v1\/?$/, '').replace(/\/$/, '')
   const url = `${baseUrl}/v1/chat/completions`
+  assertSafePublicUrl(url, "OpenAI base URL")
 
   // 设置 120 秒超时
   const controller = new AbortController()
@@ -126,6 +128,7 @@ export async function* callOpenAIStream(options: ChatOptions): AsyncGenerator<st
   // 确保 baseUrl 格式正确（移除末尾 /v1 或 /v1/ 及斜杠，统一由代码拼接）
   const baseUrl = config.openaiBaseUrl.replace(/\/v1\/?$/, '').replace(/\/$/, '')
   const url = `${baseUrl}/v1/chat/completions`
+  assertSafePublicUrl(url, "OpenAI base URL")
 
   // 设置 120 秒超时（流式响应可能需要更长时间）
   const controller = new AbortController()

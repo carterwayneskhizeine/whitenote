@@ -14,8 +14,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const session = await requireAuth()
     const { id } = await params
 
-    const template = await prisma.template.findUnique({
-    where: { id },
+    // 与列表路由一致的作用域：内置模板公开，自定义模板仅作者可见
+    const template = await prisma.template.findFirst({
+    where: { id, OR: [{ isBuiltIn: true }, { authorId: session.user.id }] },
   })
 
   if (!template) {

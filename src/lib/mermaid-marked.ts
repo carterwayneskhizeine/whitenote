@@ -1,4 +1,5 @@
 import { Marked } from 'marked'
+import DOMPurify from 'isomorphic-dompurify'
 
 /**
  * share 页用的 marked 渲染：与全局 marked 行为一致（GFM 等），
@@ -28,5 +29,11 @@ export function renderMarkdownWithMermaid(source: string): string {
       },
     },
   })
-  return instance.parse(source, { async: false }) as string
+  const html = instance.parse(source, { async: false }) as string
+
+  // Stored content is untrusted: strip active HTML (event handlers, script,
+  // javascript: URLs, ...) before the result is embedded via dangerouslySetInnerHTML.
+  // marked passes raw HTML through verbatim, so sanitizing here is the single
+  // choke point for every consumer (share pages, MermaidRenderer).
+  return DOMPurify.sanitize(html)
 }
