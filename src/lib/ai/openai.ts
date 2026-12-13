@@ -2,9 +2,17 @@ import { getAiConfig } from "./config"
 import { SseLineBuffer, parseSseDataLine } from "./sse"
 import { assertSafePublicUrl } from "@/lib/url-guard"
 
+// 多模态内容分片（OpenAI 兼容格式）：文本与图片可混排
+export interface ChatContentPart {
+  type: "text" | "image_url"
+  text?: string
+  // image_url.url 可以是公网 URL 或 base64 data URI
+  image_url?: { url: string }
+}
+
 interface ChatMessage {
   role: "system" | "user" | "assistant"
-  content: string
+  content: string | ChatContentPart[]
 }
 
 interface ChatOptions {
