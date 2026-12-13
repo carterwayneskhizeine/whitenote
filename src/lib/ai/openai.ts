@@ -27,6 +27,18 @@ interface ChatOptions {
 }
 
 /**
+ * fetch 中止时 undici 抛出的 DOMException 带 name="AbortError"，
+ * 但它不一定继承 Error，因此按 name 做鸭子类型判断而不是 instanceof。
+ */
+function isAbortError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    (error as { name?: unknown }).name === "AbortError"
+  )
+}
+
+/**
  * 调用 OpenAI 兼容接口 (标准模式)
  * 每次调用都读取用户的最新配置 (热更新)
  */
@@ -88,8 +100,8 @@ export async function callOpenAI(options: ChatOptions): Promise<string> {
 
     const data = await response.json()
     return data.choices[0]?.message?.content || ""
-  } catch (error: any) {
-    if (error.name === 'AbortError') {
+  } catch (error) {
+    if (isAbortError(error)) {
       throw new Error('OpenAI API request timeout (120s)')
     }
     console.error('[OpenAI] Request failed:', error)
@@ -194,7 +206,7 @@ export async function* callOpenAIStream(options: ChatOptions): AsyncGenerator<st
         if (data.choices?.[0]?.finish_reason) {
           finishReason = data.choices[0].finish_reason
         }
-      } catch (e) {
+      } catch {
         // Skip invalid JSON lines
         console.warn("Failed to parse SSE line:", line.slice(0, 200))
       }
@@ -246,8 +258,8 @@ export async function* callOpenAIStream(options: ChatOptions): AsyncGenerator<st
     } finally {
       reader.releaseLock()
     }
-  } catch (error: any) {
-    if (error.name === 'AbortError') {
+  } catch (error) {
+    if (isAbortError(error)) {
       throw new Error('OpenAI API stream timeout (120s)')
     }
     console.error('[OpenAI] Stream failed:', error)
