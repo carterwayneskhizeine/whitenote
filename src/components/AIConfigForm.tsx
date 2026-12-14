@@ -69,6 +69,7 @@ export function AIConfigForm({ onSuccess }: AIConfigFormProps) {
         enableMdSync: config.enableMdSync,
         mdSyncDir: config.mdSyncDir || null,
         asrApiUrl: config.asrApiUrl,
+        asrModel: config.asrModel,
         embeddingBaseUrl: config.embeddingBaseUrl,
         embeddingModel: config.embeddingModel,
       }
@@ -358,6 +359,14 @@ export function AIConfigForm({ onSuccess }: AIConfigFormProps) {
               setSessionApiKeys({ ...sessionApiKeys, asr: e.target.value })
             }}
             placeholder="sk-..."
+            className="border-transparent bg-transparent px-0 text-base focus-visible:ring-0 rounded-none border-b focus-visible:border-primary transition-all h-auto py-1 font-mono"
+          />
+        </InputRow>
+        <InputRow label="模型" description="默认：Qwen/Qwen3-ASR-1.7B">
+          <Input
+            value={config.asrModel}
+            onChange={(e) => setConfig({ ...config, asrModel: e.target.value })}
+            placeholder="Qwen/Qwen3-ASR-1.7B"
             className="border-transparent bg-transparent px-0 text-base focus-visible:ring-0 rounded-none border-b focus-visible:border-primary transition-all h-auto py-1 font-mono"
           />
         </InputRow>

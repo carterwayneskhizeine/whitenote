@@ -76,7 +76,7 @@ export function InputMachine({ onSuccess }: InputMachineProps) {
   }, [])
 
   // Fetch ASR config
-  const [asrConfig, setAsrConfig] = useState<{ apiKey: string; apiUrl: string } | null>(null)
+  const [asrConfig, setAsrConfig] = useState<{ apiKey: string; apiUrl: string; model: string } | null>(null)
   useEffect(() => {
     const fetchAsrConfig = async () => {
       try {
@@ -92,6 +92,7 @@ export function InputMachine({ onSuccess }: InputMachineProps) {
           setAsrConfig({
             apiKey,
             apiUrl: result.data.asrApiUrl || "https://api.siliconflow.cn/v1/audio/transcriptions",
+            model: result.data.asrModel || "Qwen/Qwen3-ASR-1.7B",
           })
         }
       } catch (error) {
@@ -193,6 +194,7 @@ export function InputMachine({ onSuccess }: InputMachineProps) {
     const sessionAsrKey = sessionStorage.getItem('asr_api_key')
     const apiKey = sessionAsrKey || asrConfig?.apiKey
     const apiUrl = asrConfig?.apiUrl || "https://api.siliconflow.cn/v1/audio/transcriptions"
+    const model = asrConfig?.model || "Qwen/Qwen3-ASR-1.7B"
 
     if (!apiKey || apiKey === "" || apiKey === "***") {
       alert("请先在设置中配置 ASR API Key")
@@ -221,7 +223,7 @@ export function InputMachine({ onSuccess }: InputMachineProps) {
 
       const formData = new FormData()
       formData.append("file", file)
-      formData.append("model", "TeleAI/TeleSpeechASR")
+      formData.append("model", model)
 
       const response = await fetch(apiUrl, {
         method: "POST",

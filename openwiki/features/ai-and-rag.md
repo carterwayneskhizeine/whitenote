@@ -67,7 +67,7 @@ POST /api/ai/chat  { messageId, content, mode? }
 ## 语音转写（ASR）
 
 - 录音：`InputMachine` 使用 `MediaRecorder`；优先尝试 `audio/mpeg` / `audio/mp3`，失败回退 `audio/webm`。
-- 上传：直接 POST 到 SiliconFlow 默认端点 `https://api.siliconflow.cn/v1/audio/transcriptions`，模型 `TeleAI/TeleSpeechASR`。
+- 上传：直接 POST 到 ASR 端点（默认 `https://api.siliconflow.cn/v1/audio/transcriptions`），模型由 `AIConfig.asrModel` 配置（默认 `Qwen/Qwen3-ASR-1.7B`）。
 - 鉴权：
   - 优先 `sessionStorage.asr_api_key`（用户在设置面板临时覆盖）。
   - Fallback 使用后端 `AIConfig.asrApiKey`（在 `getAiConfig()` 中暴露给前端）。
@@ -84,7 +84,7 @@ UI：`src/app/settings/ai-config/page.tsx`，对应 `src/components/AIConfigForm
 3. **Embedding 配置**：`embeddingBaseUrl`、`embeddingApiKey`、`embeddingModel`；配置后启用 sqlite-vec RAG 主路径。
 4. **自动打标模型**：`autoTagModel`，控制自动标签任务使用的模型。
 5. **链接推荐 / Markdown 同步**：开关 + `mdSyncDir` 路径。
-6. **ASR**：`asrApiKey`、`asrApiUrl`，与 `sessionStorage` 临时值配合使用。
+6. **ASR**：`asrApiKey`、`asrApiUrl`、`asrModel`，与 `sessionStorage` 临时值配合使用。
 
 每次保存都会覆盖 `AIConfig`；前端通过 `configApi` / `aiConfigApi`（位于 `src/lib/api/config.ts`）读取与更新。
 

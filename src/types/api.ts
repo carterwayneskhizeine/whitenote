@@ -314,6 +314,7 @@ export interface AIConfig {
   mdSyncDir: string | null
   asrApiKey: string
   asrApiUrl: string
+  asrModel: string
   embeddingBaseUrl: string
   embeddingApiKey: string
   embeddingModel: string
@@ -336,6 +337,7 @@ export interface UpdateAIConfigInput {
   mdSyncDir?: string
   asrApiKey?: string
   asrApiUrl?: string
+  asrModel?: string
   embeddingBaseUrl?: string
   embeddingApiKey?: string
   embeddingModel?: string

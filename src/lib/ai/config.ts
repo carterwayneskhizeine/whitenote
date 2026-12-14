@@ -123,6 +123,7 @@ export async function updateAiConfig(userId: string, data: Partial<{
   mdSyncDir: string | null
   asrApiKey: string
   asrApiUrl: string
+  asrModel: string
   embeddingBaseUrl: string
   embeddingApiKey: string
   embeddingModel: string

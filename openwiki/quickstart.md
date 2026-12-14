@@ -17,7 +17,7 @@ Mirror 是一个基于 Next.js 15 + Prisma + SQLite 的「类推特」知识库�
 | 富文本 | TipTap（Markdown / Table / CodeBlockLowlight / Image / SlashCommand） | `src/components/InputMachine.tsx` |
 | AI | OpenAI 兼容接口 + 自建 RAG（sqlite-vec）+ RAGFlow 回退 | `src/lib/ai/*`、`src/app/api/ai/*` |
 | 后台任务 | 自实现的 `addTask` 队列 | `src/lib/queue.ts` |
-| 语音转写 | 浏览器 `MediaRecorder` + SiliconFlow TeleSpeechASR | `src/components/InputMachine.tsx` |
+| 语音转写 | 浏览器 `MediaRecorder` + SiliconFlow ASR（模型可配，默认 `Qwen/Qwen3-ASR-1.7B`） | `src/components/InputMachine.tsx` |
 | 包管理 | pnpm（`pnpm-lock.yaml`） | 仓库根目录 |
 
 ## 目录导览

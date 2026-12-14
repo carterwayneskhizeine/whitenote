@@ -84,7 +84,7 @@ User ───< Message >─── Workspace
   - OpenAI：`openaiBaseUrl`、`openaiApiKey`、`openaiModel`、`aiPersonality`、`aiExpertise`。
   - RAGFlow：`ragflowBaseUrl`、`ragflowApiKey`、`ragTimeFilterStart/End`。
   - Embedding：`embeddingBaseUrl`、`embeddingApiKey`、`embeddingModel`。
-  - ASR：`asrApiKey`、`asrApiUrl`（默认 SiliconFlow TeleSpeechASR 端点）。
+  - ASR：`asrApiKey`、`asrApiUrl`（默认 SiliconFlow transcriptions 端点）、`asrModel`（默认 `Qwen/Qwen3-ASR-1.7B`）。
   - 其它：`autoTagModel`、`enableLinkSuggestion`、`enableMdSync`、`mdSyncDir`。
 - 一对一 `User`：每位用户一份配置。
 

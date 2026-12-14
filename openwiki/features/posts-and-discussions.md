@@ -16,7 +16,7 @@
   - **Markdown** / 表格 / 代码块（lowlight 高亮）/ 图片 / SlashCommand。
   - **媒体上传**：通过 `MediaUploader` ref 上传到对象存储（实现位于 `src/components/MediaUploader.tsx`，落库走 `MessageMedia` / `CommentMedia`）。
   - **模板**：挂载时通过 `templatesApi.getTemplates()` 拉取用户模板（含内置），并在 SlashCommand 中列出。
-  - **语音输入**：`MediaRecorder` 录音 → POST 到 SiliconFlow ASR（`TeleAI/TeleSpeechASR`），转写文本以 Markdown 形式回插编辑器。API Key 通过 `sessionStorage.asr_api_key` 读取；fallback 使用 `AIConfig.asrApiKey`。
+  - **语音输入**：`MediaRecorder` 录音 → POST 到 SiliconFlow ASR（模型由 `AIConfig.asrModel` 配置，默认 `Qwen/Qwen3-ASR-1.7B`），转写文本以 Markdown 形式回插编辑器。API Key 通过 `sessionStorage.asr_api_key` 读取；fallback 使用 `AIConfig.asrApiKey`。
   - **AI 提及**：`@goldierill` / `@rag` 触发 AI 回复（详见 `features/ai-and-rag.md`）。
 - 提交时调用 `messagesApi.createMessage({ content, title?, tags?, quotedMessageId?, quotedCommentId?, media?, workspaceId })`（`POST /api/messages`）。
 - 服务端创建 `Message` 记录后，立即 `addTask('process-message', ...)`，由后台任务执行打标 / 链接推荐 / 向量化。

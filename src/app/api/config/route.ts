@@ -75,6 +75,7 @@ export async function PUT(request: NextRequest) {
       "mdSyncDir",
       "asrApiKey",
       "asrApiUrl",
+      "asrModel",
       "embeddingBaseUrl",
       "embeddingApiKey",
       "embeddingModel",

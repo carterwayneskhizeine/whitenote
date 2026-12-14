@@ -29,7 +29,7 @@ Lib 层 (src/lib)
    ├── SQLite (file:./dev.db)            # 主库
    ├── OpenAI 兼容接口                    # 对话 / Embedding / 自动打标
    ├── RAGFlow（可选）                    # RAG 回退后端
-   └── SiliconFlow（可选）                # 语音转写（TeleSpeechASR）
+   └── SiliconFlow（可选）                # 语音转写（ASR 模型可配，默认 Qwen/Qwen3-ASR-1.7B）
 ```
 
 ## App Router 目录约定

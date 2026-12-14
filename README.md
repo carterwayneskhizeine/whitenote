@@ -211,6 +211,7 @@ WhiteNote 提供完善的设置系统，分为多个设置子页面：
 - **ASR 配置**（语音识别）：
   - SiliconFlow ASR API 地址
   - ASR API Key
+  - ASR 模型（默认 `Qwen/Qwen3-ASR-1.7B`）
 - **自动化配置**：
   - 自动标签：启用后 AI 自动为新帖子打标签
   - 自动打标模型选择
