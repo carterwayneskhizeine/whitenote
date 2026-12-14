@@ -20,9 +20,11 @@ interface ChatOptions {
   messages: ChatMessage[]
   model?: string // 可选：覆盖默认模型
   stream?: boolean
-  // 非流式调用默认关闭思考模式（enableThinking: true 可覆盖）。
+  // 默认关闭思考模式（enableThinking: true 可覆盖）。
   // 混合推理模型（如 Qwen3.5 系列）在非流式下必须把整条思考链生成完才返回，
-  // 小请求也要 70s+，极易撞上 120s 超时；自动打标签等结构化提取不需要思考。
+  // 小请求也要 70s+，极易撞上 120s 超时；流式下思考内容走 reasoning_content
+  // 分片（不展示给用户），用户同样要干等思考结束才看到正文，Ask MD 等
+  // 结构化/文本处理任务不需要思考。
   enableThinking?: boolean
 }
 
@@ -155,19 +157,38 @@ export async function* callOpenAIStream(options: ChatOptions): AsyncGenerator<st
   const timeoutId = setTimeout(() => controller.abort(), 120000)
 
   try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${config.openaiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: options.model || config.openaiModel,
-        messages: options.messages,
-        stream: true,
-      }),
-      signal: controller.signal,
-    })
+    // 流式与非流式保持一致：默认显式关闭思考模式（provider 不支持时自动回退重试一次）
+    const body: Record<string, unknown> = {
+      model: options.model || config.openaiModel,
+      messages: options.messages,
+      stream: true,
+    }
+    const disableThinking = options.enableThinking !== true
+    if (disableThinking) body.enable_thinking = false
+
+    const doFetch = () =>
+      fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${config.openaiApiKey}`,
+        },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      })
+
+    let response = await doFetch()
+
+    // 部分 provider（如 OpenAI 官方）会拒绝未知参数，去掉后重试一次
+    if (!response.ok && response.status === 400 && disableThinking) {
+      const errText = await response.text()
+      if (/enable_thinking|unrecognized|unexpected|unknown (request )?argument|unknown field/i.test(errText)) {
+        delete body.enable_thinking
+        response = await doFetch()
+      } else {
+        throw new Error(`OpenAI API error: ${errText}`)
+      }
+    }
 
     if (!response.ok) {
       const error = await response.text()
